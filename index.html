@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verifikasi Pengumpulan Tugas</title>
+
+<style>
+  body { font-family: Arial, sans-serif; background-color: #f3f5f9; margin: 0; }
+
+  .judul { background-color: #14284b; color: white; padding: 20px; text-align: center; }
+  .judul h1 { margin: 0; font-size: 22px; }
+  .judul p { margin: 5px 0 0 0; font-size: 14px; }
+
+  .kotak {
+    background-color: white;
+    max-width: 600px;
+    margin: 20px auto;
+    padding: 20px;
+    border-radius: 8px;
+    border: 1px solid #d5dbe6;
+  }
+  h2 { color: #14284b; margin-top: 0; font-size: 18px; }
+  .kecil { font-size: 13px; color: #5b6770; margin-top: 0; }
+
+  label { display: block; font-weight: bold; font-size: 14px; margin-top: 12px; margin-bottom: 4px; }
+  input, select {
+    width: 100%; padding: 9px; border: 1px solid #d5dbe6;
+    border-radius: 6px; font-size: 14px; box-sizing: border-box;
+  }
+  button {
+    background-color: #2457a6; color: white; border: none;
+    padding: 10px 20px; border-radius: 6px; font-size: 14px;
+    cursor: pointer; margin-top: 15px;
+  }
+  button:hover { background-color: #14284b; }
+
+  /* Pesan kecil di bawah tombol */
+  .hasil { margin-top: 15px; padding: 12px; border-radius: 6px; word-break: break-all; display: none; }
+  .cocok { background-color: #e6f4ec; color: #1a7f4b; border: 1px solid #1a7f4b; display: block; }
+  .tidak { background-color: #fbeaea; color: #b3261e; border: 1px solid #b3261e; display: block; }
+
+  /* Kartu hasil besar di atas */
+  .kartuHasil { display: flex; align-items: center; gap: 15px; border: 2px solid #d5dbe6; }
+  .ikon {
+    width: 50px; height: 50px; border-radius: 50%; background-color: #8a94a3;
+    color: white; font-size: 26px; font-weight: bold;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .kartuHasil h2 { margin: 0 0 4px 0; font-size: 20px; }
+  .kartuHasil p { margin: 0; font-size: 14px; }
+  .kartuHasil.asli { background-color: #e6f4ec; border-color: #1a7f4b; }
+  .kartuHasil.asli .ikon { background-color: #1a7f4b; }
+  .kartuHasil.berubah { background-color: #fbeaea; border-color: #b3261e; }
+  .kartuHasil.berubah .ikon { background-color: #b3261e; }
+
+  /* Peta hash: 64 kotak kecil */
+  .peta { display: grid; grid-template-columns: repeat(16, 1fr); gap: 4px; }
+  .sel { aspect-ratio: 1; border-radius: 3px; background-color: #e1e6ee; }
+  .sel.sama { background-color: #1a7f4b; }
+  .sel.beda { background-color: #b3261e; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #d5dbe6; }
+  th { background-color: #f3f5f9; }
+  td.hash { font-family: monospace; word-break: break-all; }
+</style>
+</head>
+
+<body>
+
+<div class="judul">
+  <h1>Verifikasi Pengumpulan Tugas</h1>
+  <p>Sidik jari file dengan fungsi hash SHA-256</p>
+</div>
+
+<!-- Kartu hasil (berubah warna setelah verifikasi) -->
+<div class="kotak kartuHasil" id="kartuHasil">
+  <div class="ikon" id="ikon">?</div>
+  <div>
+    <h2 id="judulHasil">Menunggu verifikasi</h2>
+    <p id="isiHasil">Kumpulkan tugas, lalu periksa file di bagian 2.</p>
+  </div>
+</div>
+
+<!-- Bagian 1: Kumpulkan tugas -->
+<div class="kotak">
+  <h2>1. Kumpulkan Tugas</h2>
+
+  <label>NIM</label>
+  <input type="text" id="nim" placeholder="contoh: F1E126034">
+
+  <label>Nama</label>
+  <input type="text" id="nama" placeholder="contoh: Sity Alexsyha Purwanty">
+
+  <label>File tugas</label>
+  <input type="file" id="fileKumpul">
+
+  <button onclick="kumpulkan()">Kumpulkan dan Hitung Hash</button>
+  <div id="hasilKumpul" class="hasil"></div>
+</div>
+
+<!-- Bagian 2: Verifikasi -->
+<div class="kotak">
+  <h2>2. Verifikasi File</h2>
+
+  <label>Pilih pengumpulan</label>
+  <select id="pilihan">
+    <option value="">Belum ada pengumpulan</option>
+  </select>
+
+  <label>File yang diperiksa</label>
+  <input type="file" id="fileCek">
+
+  <button onclick="verifikasi()">Verifikasi</button>
+  <div id="hasilCek" class="hasil"></div>
+</div>
+
+<!-- Peta hash -->
+<div class="kotak">
+  <h2>Peta Hash</h2>
+  <p class="kecil">Setiap kotak adalah satu karakter hash. Hijau berarti sama, merah berarti beda.</p>
+  <div class="peta" id="peta"></div>
+</div>
+
+<!-- Tabel perbandingan hash -->
+<div class="kotak">
+  <h2>Perbandingan Hash</h2>
+  <table>
+    <tr><th>Hash</th><th>Nilai SHA-256</th></tr>
+    <tr><td>Tercatat</td><td class="hash" id="hashTercatat">-</td></tr>
+    <tr><td>Diperiksa</td><td class="hash" id="hashDiperiksa">-</td></tr>
+  </table>
+</div>
+
+<!-- Daftar pengumpulan -->
+<div class="kotak">
+  <h2>Daftar Pengumpulan</h2>
+  <div id="daftarTabel">Belum ada data.</div>
+</div>
+
+<script>
+// Daftar semua tugas yang sudah dikumpulkan.
+// Data hilang kalau halaman di-refresh.
+var daftar = [];
+
+// Fungsi untuk menghitung hash SHA-256 dari sebuah file
+async function hitungHash(file) {
+  var isi = await file.arrayBuffer();
+  var hasil = await crypto.subtle.digest("SHA-256", isi);
+  var bytes = new Uint8Array(hasil);
+
+  // Ubah setiap byte menjadi 2 karakter, lalu gabungkan
+  var teksHash = "";
+  for (var i = 0; i < bytes.length; i++) {
+    teksHash = teksHash + bytes[i].toString(16).padStart(2, "0");
+  }
+  return teksHash;
+}
+
+// Tombol "Kumpulkan dan Hitung Hash"
+async function kumpulkan() {
+  var nim = document.getElementById("nim").value;
+  var nama = document.getElementById("nama").value;
+  var file = document.getElementById("fileKumpul").files[0];
+  var tampil = document.getElementById("hasilKumpul");
+
+  // Cek apakah semua sudah diisi
+  if (nim === "" || nama === "" || file === undefined) {
+    tampil.className = "hasil tidak";
+    tampil.innerText = "NIM, nama, dan file wajib diisi.";
+    return;
+  }
+
+  var hash = await hitungHash(file);
+
+  // Simpan data ke daftar
+  daftar.push({
+    nim: nim,
+    nama: nama,
+    namaFile: file.name,
+    hash: hash
+  });
+
+  tampil.className = "hasil cocok";
+  tampil.innerText = "Tugas tercatat. Hash SHA-256: " + hash;
+
+  perbaruiTampilan();
+}
+
+// Tombol "Verifikasi"
+async function verifikasi() {
+  var nomor = document.getElementById("pilihan").value;
+  var file = document.getElementById("fileCek").files[0];
+  var tampil = document.getElementById("hasilCek");
+
+  if (nomor === "" || file === undefined) {
+    tampil.className = "hasil tidak";
+    tampil.innerText = "Pilih pengumpulan dan file yang akan diperiksa.";
+    return;
+  }
+  tampil.className = "hasil";
+
+  var asli = daftar[nomor];
+  var hashBaru = await hitungHash(file);
+
+  // Bandingkan hash karakter per karakter untuk peta hash
+  var peta = document.getElementById("peta");
+  peta.innerHTML = "";
+  var jumlahSama = 0;
+  for (var i = 0; i < 64; i++) {
+    var sel = document.createElement("div");
+    if (asli.hash[i] === hashBaru[i]) {
+      sel.className = "sel sama";
+      jumlahSama++;
+    } else {
+      sel.className = "sel beda";
+    }
+    peta.appendChild(sel);
+  }
+
+  // Tampilkan kedua hash di tabel
+  document.getElementById("hashTercatat").innerText = asli.hash;
+  document.getElementById("hashDiperiksa").innerText = hashBaru;
+
+  // Ubah kartu hasil di atas
+  var kartu = document.getElementById("kartuHasil");
+  if (hashBaru === asli.hash) {
+    kartu.className = "kotak kartuHasil asli";
+    document.getElementById("ikon").innerText = "✓";
+    document.getElementById("judulHasil").innerText = "File asli";
+    document.getElementById("isiHasil").innerText =
+      "Cocok dengan tugas " + asli.nama + ". Isi file tidak berubah (64 dari 64 karakter hash sama).";
+  } else {
+    kartu.className = "kotak kartuHasil berubah";
+    document.getElementById("ikon").innerText = "✕";
+    document.getElementById("judulHasil").innerText = "File berubah";
+    document.getElementById("isiHasil").innerText =
+      "Tidak cocok dengan tugas " + asli.nama + ". Hanya " + jumlahSama + " dari 64 karakter hash yang sama.";
+  }
+
+  // Gulir ke atas supaya hasil langsung terlihat
+  window.scrollTo(0, 0);
+}
+
+// Memperbarui pilihan dan tabel setelah ada tugas baru
+function perbaruiTampilan() {
+  var pilihan = "";
+  var tabel = "<table><tr><th>NIM</th><th>Nama</th><th>File</th><th>Hash (8 awal)</th></tr>";
+
+  for (var i = 0; i < daftar.length; i++) {
+    var d = daftar[i];
+    pilihan = pilihan + "<option value='" + i + "'>" + d.nim + " - " + d.nama + " - " + d.namaFile + "</option>";
+    tabel = tabel + "<tr><td>" + d.nim + "</td><td>" + d.nama + "</td><td>" +
+      d.namaFile + "</td><td>" + d.hash.slice(0, 8) + "...</td></tr>";
+  }
+
+  tabel = tabel + "</table>";
+
+  document.getElementById("pilihan").innerHTML = pilihan;
+  document.getElementById("daftarTabel").innerHTML = tabel;
+}
+</script>
+
+</body>
+</html>
